@@ -1,0 +1,187 @@
+.TH PLUG 1 plug\-VERSION
+.SH NAME
+plug \- choose the audio output or input
+.SH SYNOPSIS
+.B plug
+.RB [ \-i ]
+.RB [ \-c
+.IR file ]
+.RB [ menu ]
+.RB [ \-\-
+.IR menu-arg ...]
+.br
+.B plug
+.RB [ \-i ]
+.RB [ \-c
+.IR file ]
+.BR list | next | prev | watch
+.br
+.B plug
+.RB [ \-i ]
+.RB [ \-c
+.IR file ]
+.B set
+.I device
+.br
+.B plug
+.B \-v
+.SH DESCRIPTION
+.B plug
+chooses the audio output that sound plays on, or with
+.B \-i
+the input that records. Whatever is playing moves to the new output, except
+streams pinned to a device, for example in pavucontrol.
+.PP
+Devices can be hidden, ordered, renamed and given icons in the
+configuration file. A hidden device is left out of the menu and skipped by
+.B next
+and
+.BR prev ,
+but
+.B set
+still finds it. The device in use is never hidden.
+.PP
+When a command changes the device in use, the on_change command runs. By
+default it sends a notification.
+.SH COMMANDS
+.TP
+.B menu
+The default. Show the devices in a menu, with a mark on the currently active, and
+use the one chosen.
+.TP
+.B list
+One device per line, in menu order:
+.B *
+for the one in use,
+.B \-
+for a hidden one, then its name and, after a tab, its label.
+.TP
+.BI set " device"
+Use the device with this name or label.
+.TP
+.BR next ", " prev
+Use the shown device after or before the one in use.
+.TP
+.B watch
+Print a line of JSON for the device in use, and another each time it
+changes, until interrupted:
+.RS
+.PP
+.EX
+{"text":"Speakers","alt":"audio\-speakers","tooltip":"alsa_output...",
+ "class":"output","name":"alsa_output...","description":"Speakers",
+ "icon":"audio\-speakers"}
+.EE
+.PP
+This is what a Waybar custom module reads.
+.B {"text":"","class":"none"}
+means no device is in use. Exits with 1 if PipeWire stops.
+.RE
+.SH OPTIONS
+.TP
+.B \-i
+Inputs instead of outputs.
+.TP
+.BI \-c " file"
+Read this configuration file instead.
+.TP
+.B \-v
+Print the version.
+.SH CONFIGURATION
+.I $XDG_CONFIG_HOME/plug/config.ini
+(default
+.IR ~/.config/plug/config.ini ),
+optional. Comments are whole lines starting with
+.B #
+or
+.BR ; .
+Double quotes keep the spaces at the ends of a value. Mistakes are reported
+with their line and skipped.
+.TP
+.B [menu]
+.B command
+gets one device per line and prints the chosen one.
+.B mark
+goes before the device in use.
+.B icons
+is
+.BR yes ,
+.B no
+or
+.BR auto ,
+which means yes for fuzzel and rofi.
+.TP
+.B [on_change]
+.B command
+runs when a command changed the device in use. Empty runs nothing.
+.TP
+.BR [hide] ", " [order]
+Lines of
+.BI "name = " pattern
+or
+.BI "description = " pattern\fR.
+Matching devices are hidden, or shown first in the order of the lines.
+.TP
+.BR [rename] ", " [icon]
+Lines of
+.IB pattern " = " value\fR,
+matched against the name: the label to show, or the icon to use. The first
+match wins.
+.PP
+These four sections are for outputs. With
+.B input.\&
+in front, as in
+.BR [input.hide] ,
+they are for inputs. Patterns are shell globs, matched ignoring case.
+Descriptions are matched after renaming.
+.SH ENVIRONMENT
+The menu and on_change commands run through
+.BR sh (1)
+with
+.B PLUG_KIND
+set to
+.B output
+or
+.BR input .
+on_change also gets
+.BR PLUG_NAME ,
+.B PLUG_DESCRIPTION
+and
+.BR PLUG_ICON .
+.SH EXIT STATUS
+0 on success, also when the menu is closed without a choice. 1 on an error.
+2 on a usage error.
+.SH EXAMPLES
+Hide HDMI outputs and put the USB speakers first, under a short name:
+.PP
+.RS
+.EX
+[hide]
+description = *HDMI*
+
+[order]
+name = alsa_output.usb\-*
+
+[rename]
+alsa_output.usb\-Creative* = Speakers
+.EE
+.RE
+.PP
+A Waybar module that shows the output in use, opens the menu on click and
+scrolls through outputs:
+.PP
+.RS
+.EX
+"custom/audio": {
+    "exec": "plug watch",
+    "return\-type": "json",
+    "restart\-interval": 5,
+    "format": "{icon} {text}",
+    "on\-click": "plug",
+    "on\-scroll\-up": "plug prev",
+    "on\-scroll\-down": "plug next"
+}
+.EE
+.RE
+.SH SEE ALSO
+.BR wpctl (1)

@@ -1,0 +1,21 @@
+#compdef plug
+
+_plug_names() {
+	local -a names
+	local input
+	(( ${words[(I)-i]} )) && input=-i
+	names=(${(f)"$(plug $input list 2>/dev/null | cut -c3- | sed 's/\t/:/')"})
+	_describe -t names 'device' names
+}
+
+_arguments -s \
+	'-i[inputs (sources) instead of outputs]' \
+	'-c[configuration file]:file:_files' \
+	'-v[print the version]' \
+	'1:command:((menu\:"pick in a menu" list\:"list devices" set\:"use a device" next\:"use the next device" prev\:"use the previous device" watch\:"print JSON on every change"))' \
+	'*::arg:->args'
+
+case $state in
+args)
+	[[ $words[1] == set ]] && _plug_names ;;
+esac
